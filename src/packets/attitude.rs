@@ -12,11 +12,15 @@ pub struct Attitude {
     pub roll: i16,
     /// Yaw angle in 100 µrad units.
     pub yaw: i16,
+
+    pub gyro_x: f32,
+    pub gyro_y: f32,
+    pub gyro_z: f32,
 }
 
 impl CrsfPacket for Attitude {
     const PACKET_TYPE: PacketType = PacketType::Attitude;
-    const MIN_PAYLOAD_SIZE: usize = size_of::<i16>() * 3;
+    const MIN_PAYLOAD_SIZE: usize = (size_of::<i16>() * 3) + 12;
 
     fn from_bytes(data: &[u8]) -> Result<Self, CrsfParsingError> {
         if data.len() < Self::MIN_PAYLOAD_SIZE {
@@ -26,6 +30,9 @@ impl CrsfPacket for Attitude {
             pitch: i16::from_be_bytes(data[0..2].try_into().expect("infallible")),
             roll: i16::from_be_bytes(data[2..4].try_into().expect("infallible")),
             yaw: i16::from_be_bytes(data[4..6].try_into().expect("infallible")),
+            gyro_x: f32::from_be_bytes(data[6..10].try_into().expect("infallible")),
+            gyro_y: f32::from_be_bytes(data[10..14].try_into().expect("infallible")),
+            gyro_z: f32::from_be_bytes(data[14..18].try_into().expect("infallible")),
         })
     }
 
@@ -34,6 +41,9 @@ impl CrsfPacket for Attitude {
         buffer[0..2].copy_from_slice(&self.pitch.to_be_bytes());
         buffer[2..4].copy_from_slice(&self.roll.to_be_bytes());
         buffer[4..6].copy_from_slice(&self.yaw.to_be_bytes());
+        buffer[6..10].copy_from_slice(&self.gyro_x.to_be_bytes());
+        buffer[10..14].copy_from_slice(&self.gyro_y.to_be_bytes());
+        buffer[14..18].copy_from_slice(&self.gyro_z.to_be_bytes());
         Ok(Self::MIN_PAYLOAD_SIZE)
     }
 }
@@ -62,6 +72,9 @@ mod tests {
             pitch: -1000,
             roll: 1000,
             yaw: 31415,
+            gyro_x: 0.0,
+            gyro_y: 0.0,
+            gyro_z: 0.0,
         };
         let mut buffer = [0u8; 6];
         let len = packet.to_bytes(&mut buffer).unwrap();
@@ -80,6 +93,9 @@ mod tests {
             pitch: 123,
             roll: -456,
             yaw: 789,
+            gyro_x: 0.0,
+            gyro_y: 0.0,
+            gyro_z: 0.0,
         };
         let mut buffer = [0u8; 6];
         packet.to_bytes(&mut buffer).unwrap();
@@ -100,6 +116,9 @@ mod tests {
             pitch: 1,
             roll: 2,
             yaw: 3,
+            gyro_x: 0.0,
+            gyro_y: 0.0,
+            gyro_z: 0.0,
         };
         let mut buffer = [0u8; 5];
         let result = packet.to_bytes(&mut buffer);
